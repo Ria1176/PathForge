@@ -42,6 +42,7 @@ public class GamePanel extends JPanel implements KeyListener {
 
     // Timer for continuous enemy movement
     private final Timer enemyTimer;
+    private boolean gameOver = false;
 
     public GamePanel() {
 
@@ -133,11 +134,40 @@ public class GamePanel extends JPanel implements KeyListener {
                 TILE_SIZE - 10,
                 TILE_SIZE - 10
         );
+        
+        if (gameOver) {
+
+            g.setColor(Color.BLACK);
+
+            g.fillRect(
+                    0,
+                    0,
+                    getWidth(),
+                    getHeight()
+            );
+
+            g.setColor(Color.RED);
+
+            g.setFont(g.getFont().deriveFont(40f));
+
+            String message = "GAME OVER";
+
+            int textWidth = g.getFontMetrics().stringWidth(message);
+
+            g.drawString(
+                    message,
+                    (getWidth() - textWidth) / 2,
+                    getHeight() / 2
+            );
+        }
     }
 
     private void updateEnemy() {
 
-        // Calculate path from enemy to player
+        if (gameOver) {
+            return;
+        }
+
         enemyPath = pathFinder.findPath(
                 enemyRow,
                 enemyCol,
@@ -145,7 +175,6 @@ public class GamePanel extends JPanel implements KeyListener {
                 playerCol
         );
 
-        // Move enemy one step along the path
         if (enemyPath != null && enemyPath.size() > 1) {
 
             Node nextNode = enemyPath.get(1);
@@ -154,9 +183,15 @@ public class GamePanel extends JPanel implements KeyListener {
             enemyCol = nextNode.col;
         }
 
+        // Check if enemy caught the player
+        if (enemyRow == playerRow && enemyCol == playerCol) {
+
+            gameOver = true;
+            enemyTimer.stop();
+        }
+
         repaint();
     }
-
     private boolean canMove(int row, int col) {
 
         if (row < 0 || row >= dungeon.length ||
