@@ -27,6 +27,10 @@ public class GamePanel extends JPanel implements KeyListener {
     private int playerRow = 1;
     private int playerCol = 1;
 
+    // Enemy position
+    private int enemyRow = 8;
+    private int enemyCol = 18;
+    
     public GamePanel() {
         setFocusable(true);
         addKeyListener(this);
@@ -65,6 +69,18 @@ public class GamePanel extends JPanel implements KeyListener {
         g.fillOval(
             playerX + 5,
             playerY + 5,
+            TILE_SIZE - 10,
+            TILE_SIZE - 10
+        );
+        
+        // Draw enemy
+        int enemyX = enemyCol * TILE_SIZE;
+        int enemyY = enemyRow * TILE_SIZE;
+
+        g.setColor(Color.RED);
+        g.fillOval(
+            enemyX + 5,
+            enemyY + 5,
             TILE_SIZE - 10,
             TILE_SIZE - 10
         );
