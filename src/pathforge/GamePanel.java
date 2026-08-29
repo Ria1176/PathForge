@@ -1,10 +1,13 @@
 package pathforge;
 
 import javax.swing.JPanel;
+import javax.swing.Timer;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
+import java.util.List;
 
 public class GamePanel extends JPanel implements KeyListener {
 
@@ -30,14 +33,38 @@ public class GamePanel extends JPanel implements KeyListener {
     // Enemy position
     private int enemyRow = 8;
     private int enemyCol = 18;
-    
+
+    // A* path
+    private List<Node> enemyPath;
+
+    // PathFinder
+    private final PathFinder pathFinder;
+
+    // Timer for continuous enemy movement
+    private final Timer enemyTimer;
+
     public GamePanel() {
+
+        pathFinder = new PathFinder(dungeon);
+
+        setPreferredSize(new Dimension(
+                dungeon[0].length * TILE_SIZE,
+                dungeon.length * TILE_SIZE
+        ));
+
         setFocusable(true);
         addKeyListener(this);
+
+        // Enemy moves every 300 milliseconds
+        enemyTimer = new Timer(300, e -> updateEnemy());
+
+        // Start enemy movement
+        enemyTimer.start();
     }
 
     @Override
     protected void paintComponent(Graphics g) {
+
         super.paintComponent(g);
 
         // Draw dungeon
@@ -50,14 +77,34 @@ public class GamePanel extends JPanel implements KeyListener {
 
                 if (dungeon[row][col] == '#') {
                     g.setColor(Color.DARK_GRAY);
-                    g.fillRect(x, y, TILE_SIZE, TILE_SIZE);
                 } else {
                     g.setColor(Color.LIGHT_GRAY);
-                    g.fillRect(x, y, TILE_SIZE, TILE_SIZE);
                 }
 
-                g.setColor(Color.BLACK);
+                g.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+
+                // Grid border
+                g.setColor(Color.GRAY);
                 g.drawRect(x, y, TILE_SIZE, TILE_SIZE);
+            }
+        }
+
+        // Draw A* path
+        if (enemyPath != null) {
+
+            g.setColor(new Color(255, 215, 0));
+
+            for (Node node : enemyPath) {
+
+                int x = node.col * TILE_SIZE;
+                int y = node.row * TILE_SIZE;
+
+                g.fillRect(
+                        x + 12,
+                        y + 12,
+                        TILE_SIZE - 24,
+                        TILE_SIZE - 24
+                );
             }
         }
 
@@ -66,78 +113,103 @@ public class GamePanel extends JPanel implements KeyListener {
         int playerY = playerRow * TILE_SIZE;
 
         g.setColor(Color.BLUE);
+
         g.fillOval(
-            playerX + 5,
-            playerY + 5,
-            TILE_SIZE - 10,
-            TILE_SIZE - 10
+                playerX + 5,
+                playerY + 5,
+                TILE_SIZE - 10,
+                TILE_SIZE - 10
         );
-        
+
         // Draw enemy
         int enemyX = enemyCol * TILE_SIZE;
         int enemyY = enemyRow * TILE_SIZE;
 
         g.setColor(Color.RED);
+
         g.fillOval(
-            enemyX + 5,
-            enemyY + 5,
-            TILE_SIZE - 10,
-            TILE_SIZE - 10
+                enemyX + 5,
+                enemyY + 5,
+                TILE_SIZE - 10,
+                TILE_SIZE - 10
         );
     }
 
-    private void movePlayer(int rowChange, int colChange) {
+    private void updateEnemy() {
 
-        int newRow = playerRow + rowChange;
-        int newCol = playerCol + colChange;
+        // Calculate path from enemy to player
+        enemyPath = pathFinder.findPath(
+                enemyRow,
+                enemyCol,
+                playerRow,
+                playerCol
+        );
 
-        // Check that the new position is inside the dungeon
-        if (newRow < 0 || newRow >= dungeon.length ||
-            newCol < 0 || newCol >= dungeon[0].length) {
-            return;
+        // Move enemy one step along the path
+        if (enemyPath != null && enemyPath.size() > 1) {
+
+            Node nextNode = enemyPath.get(1);
+
+            enemyRow = nextNode.row;
+            enemyCol = nextNode.col;
         }
-
-        // Don't allow movement through walls
-        if (dungeon[newRow][newCol] == '#') {
-            return;
-        }
-
-        playerRow = newRow;
-        playerCol = newCol;
 
         repaint();
+    }
+
+    private boolean canMove(int row, int col) {
+
+        if (row < 0 || row >= dungeon.length ||
+                col < 0 || col >= dungeon[0].length) {
+
+            return false;
+        }
+
+        return dungeon[row][col] != '#';
     }
 
     @Override
     public void keyPressed(KeyEvent e) {
 
+        int newRow = playerRow;
+        int newCol = playerCol;
+
         switch (e.getKeyCode()) {
 
             case KeyEvent.VK_UP:
-                movePlayer(-1, 0);
+                newRow--;
                 break;
 
             case KeyEvent.VK_DOWN:
-                movePlayer(1, 0);
+                newRow++;
                 break;
 
             case KeyEvent.VK_LEFT:
-                movePlayer(0, -1);
+                newCol--;
                 break;
 
             case KeyEvent.VK_RIGHT:
-                movePlayer(0, 1);
+                newCol++;
                 break;
+
+            default:
+                return;
+        }
+
+        if (canMove(newRow, newCol)) {
+
+            playerRow = newRow;
+            playerCol = newCol;
+
+            repaint();
         }
     }
 
     @Override
-    public void keyTyped(KeyEvent e) {
-        // Not used
+    public void keyReleased(KeyEvent e) {
     }
 
     @Override
-    public void keyReleased(KeyEvent e) {
-        // Not used
+    public void keyTyped(KeyEvent e) {
     }
 }
